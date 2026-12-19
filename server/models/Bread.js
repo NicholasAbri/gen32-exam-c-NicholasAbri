@@ -1,11 +1,27 @@
 import mongoose from "mongoose";
 
-// TODO: finish this schema (see the README: "How the app should behave")
 const breadSchema = new mongoose.Schema({
-    name: String,
-    price: Number,
-    status: String,
-    inStock: Boolean,
-});
+    name: {
+        type: String,
+        required: [true, "Name is required"],
+        trim: true,
+        minlength: [3, "Name must be at least 3 characters"],
+        maxlength: [60, "Name must be 60 characters or fewer"],
+    },
+    price: {
+        type: Number,
+        min: [0, "Price cannot be negative"],
+        default: 0,
+    },
+    status: {
+        type: String,
+        enum: ["plain", "sweet"],
+        default: "plain",
+    },
+    inStock: {
+        type: Boolean,
+        default: true,
+    },
+}, { timestamps: true });
 
 export default mongoose.model("Bread", breadSchema);

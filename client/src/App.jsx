@@ -3,14 +3,13 @@ import { formatPrice, basketTotal, filterBread } from "./utils";
 
 export function BreadCard({ bread, onAdd, onDelete }) {
     return (
-        <li className="card">
+        <li className="rounded-lg p-4 shadow">
             <h3>{bread.name}</h3>
             <p>{formatPrice(bread.price)}</p>
             <span>{bread.status}</span>
-            {/* TODO: if the bread is not in stock, show a "Sold out" badge */}
+            {!bread.inStock && <span>Sold out</span>}
             <div>
-                <button onClick={onAdd(bread)}>Add to basket</button>
-                {/* TODO: the Add button must be disabled when the bread is not in stock */}
+                <button disabled={!bread.inStock} onClick={() => onAdd(bread)}>Add to basket</button>
                 <button aria-label={"Delete " + bread.name} onClick={() => onDelete(bread)}>
                     ✕
                 </button>
@@ -25,35 +24,52 @@ export default function App({ api }) {
     const [search, setSearch] = useState("");
     const [name, setName] = useState("");
     const [price, setPrice] = useState("");
-    // TODO: add state for loading and for an error message
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
     useEffect(() => {
+        let active = true;
         async function load() {
             try {
                 const data = await api.getBread();
-                setBread(data);
-            } catch (err) {
-                // nothing happens when it fails
+                if (active) setBread(data);
+            } catch {
+                if (active) setError("Could not load bread");
+            } finally {
+                if (active) setLoading(false);
             }
         }
         load();
+        return () => { active = false; };
     }, [api]);
 
     function addToBasket(item) {
-        basket.push({ bread: item, pieces: 1 });
-        setBasket(basket);
+        setBasket((lines) => {
+            const existing = lines.find((line) => line.bread._id === item._id);
+            if (existing) {
+                return lines.map((line) =>
+                    line.bread._id === item._id ? { ...line, pieces: line.pieces + 1 } : line,
+                );
+            }
+            return [...lines, { bread: item, pieces: 1 }];
+        });
     }
 
     async function addBread(event) {
         event.preventDefault();
-        const created = await api.addBread({ name: name, price: price });
-        setBread([created, ...bread]);
-        // TODO: ignore empty names, trim the name, send the price as a Number, clear the inputs
+        const trimmedName = name.trim();
+        if (!trimmedName) return;
+
+        const created = await api.addBread({ name: trimmedName, price: Number(price) });
+        setBread((items) => [created, ...items]);
+        setName("");
+        setPrice("");
     }
 
     async function deleteBread(item) {
         await api.removeBread(item._id);
-        // TODO: remove the bread from the list AND from the basket
+        setBread((items) => items.filter((breadItem) => breadItem._id !== item._id));
+        setBasket((lines) => lines.filter((line) => line.bread._id !== item._id));
     }
 
     const visible = filterBread(bread, search);
@@ -72,25 +88,31 @@ export default function App({ api }) {
 
             <div>
                 <label htmlFor="search">Search bread</label>
-                <input id="search" onChange={(e) => setSearch(e.target.value)} />
+                <input id="search" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
 
-            {/* TODO: show the error message, the "Loading..." text, and "No bread matches your search." */}
-            <ul id="bread">
+            {loading && <p>Loading...</p>}
+            {error && <div role="alert">{error}</div>}
+            {!loading && visible.length === 0 && search.trim() && <p>No bread matches your search.</p>}
+            <ul id="bread" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
                 {visible.map((item) => (
-                    <BreadCard bread={item} onAdd={addToBasket} onDelete={deleteBread} />
+                    <BreadCard key={item._id} bread={item} onAdd={addToBasket} onDelete={deleteBread} />
                 ))}
             </ul>
 
             <section id="basket">
                 <h2>Your basket</h2>
-                <ul>
-                    {basket.map((line) => (
-                        <li>{line.bread.name} x {line.pieces} pc</li>
-                    ))}
-                </ul>
+                {basket.length === 0 ? (
+                    <p>Your basket is empty.</p>
+                ) : (
+                    <ul>
+                        {basket.map((line) => (
+                            <li key={line.bread._id}>{line.bread.name} x {line.pieces} pc</li>
+                        ))}
+                    </ul>
+                )}
                 <p>Total: {formatPrice(basketTotal(basket))}</p>
-                {/* TODO: "Your basket is empty." when there is nothing in it, and a "Clear basket" button */}
+                <button type="button" onClick={() => setBasket([])}>Clear basket</button>
             </section>
         </div>
     );

@@ -4,6 +4,8 @@
   "private": true,
   "description": "Codetrain Africa Gen 32 exam: one app, find the bugs",
   "scripts": {
+    "start": "npm start --prefix server",
+    "dev": "npm run dev --prefix server",
     "test": "jest",
     "test:html": "jest tests/html",
     "test:utils": "jest tests/utils",
