@@ -4,7 +4,8 @@ import cors from "cors";
 export function createApp(Bread, { clientUrl } = {}) {
     const app = express();
 
-    app.use(clientUrl ? cors({ origin: clientUrl }) : cors());
+    // Cross-origin access is disabled unless a client URL is explicitly configured.
+    app.use(cors({ origin: clientUrl || false }));
     app.use(express.json());
 
     app.get("/health", (req, res) => {
