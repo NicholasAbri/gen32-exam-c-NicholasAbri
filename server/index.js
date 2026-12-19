@@ -10,7 +10,8 @@ mongoose
     .then(() => {
         app.listen(process.env.PORT || 8000);
     })
-    .catch((error) => {
-        console.error("Database connection failed:", error.message);
+    .catch(() => {
+        // Avoid exposing connection strings or database details in logs.
+        console.error("Database connection failed");
         process.exit(1);
     });
